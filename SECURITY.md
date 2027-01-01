@@ -7,7 +7,7 @@ This policy covers [OpsForge](https://github.com/OpsForgeDev/opsforge).
 <!-- release:supported -->
 | Version | Supported |
 |---|---|
-| 0.0.3 (public beta) | Yes |
+| 0.0.5 (public beta) | Yes |
 <!-- /release:supported -->
 
 ## Report a vulnerability
@@ -21,21 +21,44 @@ Report it privately: open the
 Do not include real credentials or secrets in a report.
 
 <!-- release:limits -->
-## Known limits in 0.0.3
+## Known limits in 0.0.5
 
-These are known. The [threat model](https://github.com/OpsForgeDev/opsforge/blob/v0.0.3/docs/security/threat-model.md) says what is and
-is not protected. The [known limits](https://github.com/OpsForgeDev/opsforge/blob/v0.0.3/docs/security/known-limits.md) has the full list
-and [what is not yet tested](https://github.com/OpsForgeDev/opsforge/blob/v0.0.3/docs/security/known-limits.md#not-yet-tested).
+These are known. The [threat model](https://github.com/OpsForgeDev/opsforge/blob/v0.0.5/docs/security/threat-model.md) says what is and
+is not protected. The [known limits](https://github.com/OpsForgeDev/opsforge/blob/v0.0.5/docs/security/known-limits.md) has the full list
+and [what is not yet tested](https://github.com/OpsForgeDev/opsforge/blob/v0.0.5/docs/security/known-limits.md#not-yet-tested).
 
-- **"Not production" is checked against text, not against where Terraform connects.**
-  Use credentials that cannot reach production.
-- **A program running as you can swap a saved plan before `apply`.** What it puts
-  there runs under your approval.
-- **Docker works only in unprotected mode, and is untested there.**
-- **The binaries are not notarized.** macOS is expected to block an archive
-  downloaded with a browser.
-- **A Homebrew install is unprotected mode.**
-- No Terraform provider and no cloud account has been tested.
-- A request waits 15 minutes in all, the time you read included.
-- `SHA256SUMS` is unsigned and comes from the same place as the archives.
+**Kubernetes and Helm**
+
+- **The cluster can change between the diff and the apply.** Nothing compares it again.
+- **`helm.upgrade` drops values that are not in the chart or the values file**, such as
+  those set before with `--set`.
+- **A chart that uses random values, the time or `lookup` can install something else than
+  the manifest you saw.** The review names what it finds.
+- **A rendered Helm manifest shows secrets** on your terminal, and is stored in your
+  state folder. A diff hides what a `Secret` holds, not a value in another object.
+- The protected install refuses a kubeconfig that runs a program for the credential, as
+  those of EKS, GKE and AKS do.
+- `applied` does not mean that pods run.
+
+**Docker**
+
+- **A protected install has no registry logins.** A private base image, or a push that
+  needs a login, fails.
+- **It often uses Docker's deprecated legacy builder:** when there is no `buildx` in a
+  system folder, or when others can change such a folder, as with a group-writable
+  `/usr/local/lib`. Compose is refused then.
+- **Any program running as you can use the Docker daemon without OpsForge.**
+
+**In general**
+
+- **"Not production" is what you said.** For Terraform it is checked against text only.
+- **A program running as you can swap a saved plan before `apply`.**
+- Protected mode runs only tools that root owns. `kubectl`, `helm` and `docker` from
+  Homebrew need a root-owned copy; `opsforge doctor` says how. Copy them again after an
+  upgrade.
+- **The binaries are not notarized.**
+- **A Homebrew install is unprotected mode.** Docker then uses your own plugins and
+  settings.
+- No Terraform provider, cloud account, managed cluster or registry with a login has been
+  tested, and the new agent instructions have not been run with a real assistant.
 <!-- /release:limits -->
